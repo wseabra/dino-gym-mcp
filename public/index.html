@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#dadfd8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Dino Gym</title>
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Dino Gym</div>
+    <div class="status-row">
+      <span id="netBadge" class="pill pill-green">Online</span>
+      <button id="btnSyncQueue" class="btn btn-sm btn-primary" style="display:none;">Sincronizar (0)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Treinar -->
+    <section id="tab-train" class="tab-panel active">
+      <div id="resumeBanner" class="resume-strip">
+        <div class="space-between">
+          <div>
+            <h3>Treino em andamento</h3>
+            <p id="resumeBannerText" class="muted"></p>
+          </div>
+          <button id="btnResumeWorkout" class="btn btn-success">Continuar</button>
+        </div>
+      </div>
+
+      <div id="nextUp"></div>
+
+      <div class="card">
+        <div class="space-between">
+          <h2>Fichas</h2>
+          <div class="row">
+            <button id="btnStartEmpty" class="btn btn-sm">Treino livre</button>
+            <button id="btnNewRoutine" class="btn btn-sm">Nova ficha</button>
+          </div>
+        </div>
+        <div id="routinesList" style="margin-top: 8px;"></div>
+      </div>
+    </section>
+
+    <!-- Histórico -->
+    <section id="tab-history" class="tab-panel">
+      <div class="space-between" style="margin-bottom: 8px;">
+        <div>
+          <h2>Histórico</h2>
+          <p class="muted" id="historyStats">Carregando...</p>
+        </div>
+        <button id="btnRefreshAll" class="btn btn-sm">Atualizar</button>
+      </div>
+      <div id="workoutsList"></div>
+    </section>
+
+    <!-- Progresso -->
+    <section id="tab-progress" class="tab-panel">
+      <div class="card">
+        <div class="space-between" style="margin-bottom: 12px;">
+          <div>
+            <h2>Volume por músculo</h2>
+            <p class="muted">Séries por semana. Músculo principal conta 1, secundário conta 0,5.</p>
+          </div>
+          <select id="analyticsPeriod" style="width:auto; min-height:40px;">
+            <option value="30">30 dias</option>
+            <option value="90">90 dias</option>
+            <option value="365" selected>1 ano</option>
+          </select>
+        </div>
+        <div id="muscleVolumeBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Evolução</h2>
+        <select id="progressExerciseSelect" style="margin: 10px 0 12px;"></select>
+        <div id="exerciseChartBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="space-between" style="margin-bottom: 8px;">
+          <h2>Peso e medidas</h2>
+          <button id="btnOpenMeasurement" class="btn btn-sm btn-primary">Registrar peso</button>
+        </div>
+        <div id="measurementsList"></div>
+      </div>
+    </section>
+
+    <!-- Dados -->
+    <section id="tab-data" class="tab-panel">
+      <div class="card">
+        <h2>Perfil para a IA</h2>
+        <p class="muted">A IA lê estas informações pelo MCP antes de montar ou ajustar seus treinos.</p>
+        <form id="profileForm">
+          <label for="profGoal">Objetivo</label>
+          <input id="profGoal" placeholder="Ex: ganhar massa e condicionamento" />
+          <div class="row" style="align-items: flex-start;">
+            <div style="flex:1; min-width:130px;">
+              <label for="profDays">Dias por semana</label>
+              <input id="profDays" type="number" min="1" max="14" />
+            </div>
+            <div style="flex:1; min-width:130px;">
+              <label for="profMinutes">Minutos por sessão</label>
+              <input id="profMinutes" type="number" min="10" max="240" />
+            </div>
+          </div>
+          <label for="profInjuries">Lesões e restrições</label>
+          <textarea id="profInjuries" placeholder="Ex: desconforto no tríceps esquerdo na polia"></textarea>
+          <label for="profEquipment">Equipamentos disponíveis</label>
+          <input id="profEquipment" placeholder="Ex: academia completa" />
+          <label for="profNotes">Notas para o treinador IA</label>
+          <textarea id="profNotes"></textarea>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 14px;">Salvar perfil</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Importar e exportar</h2>
+        <p class="muted">Aceita os arquivos do Hevy (<code>workout_data.csv</code> e <code>measurement_data.csv</code>). Importar de novo não duplica treinos.</p>
+        <label for="csvWorkoutsFile">Treinos</label>
+        <input id="csvWorkoutsFile" type="file" accept=".csv,text/csv" />
+        <label for="csvMeasurementsFile">Medidas</label>
+        <input id="csvMeasurementsFile" type="file" accept=".csv,text/csv" />
+        <label class="row" style="margin-top: 12px; color: var(--ink);">
+          <input id="csvRebuildRoutines" type="checkbox" checked />
+          <span>Criar fichas a partir dos treinos importados</span>
+        </label>
+        <div class="row" style="margin-top: 14px;">
+          <button id="btnImportHevy" class="btn btn-primary" style="flex:1;">Importar</button>
+          <a id="linkExportWorkouts" class="btn" href="api/export/workouts.csv" download="workout_data.csv">Exportar treinos</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="space-between" style="margin-bottom: 8px;">
+          <h2>Exercícios</h2>
+          <button id="btnAddCustomExercise" class="btn btn-sm">Novo exercício</button>
+        </div>
+        <input id="catalogSearch" placeholder="Buscar exercício" style="margin-bottom: 10px;" />
+        <div id="catalogList" style="max-height: 280px; overflow-y: auto;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Treino ativo -->
+  <div id="workoutOverlay" class="workout-overlay">
+    <div class="workout-header">
+      <div class="workout-head-top">
+        <div id="activeWorkoutTitle" class="workout-title">Treino</div>
+        <div id="activeWorkoutClock" class="workout-clock">00:00</div>
+      </div>
+      <div class="workout-actions">
+        <button id="btnMinimizeWorkout" class="btn btn-sm">Minimizar</button>
+        <button id="btnDiscardWorkout" class="btn btn-sm btn-danger">Descartar</button>
+        <button id="btnFinishWorkout" class="btn btn-sm btn-success">Finalizar</button>
+      </div>
+    </div>
+
+    <div class="workout-body">
+      <div id="activeExercisesContainer"></div>
+      <button id="btnAddExToWorkout" class="btn btn-primary btn-block">Adicionar exercício</button>
+    </div>
+
+    <div id="restBar" class="rest-bar">
+      <div id="restProgress" class="rest-progress"></div>
+      <div>
+        <div class="rest-label">Descanso</div>
+        <div id="restCountdown" class="rest-countdown">01:30</div>
+      </div>
+      <div class="row" style="flex-wrap: nowrap;">
+        <button id="btnRestMinus" class="btn btn-sm">-15s</button>
+        <button id="btnRestPlus" class="btn btn-sm">+15s</button>
+        <button id="btnRestSkip" class="btn btn-sm btn-danger">Pular</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seletor de exercício -->
+  <div id="exercisePickerModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="space-between" style="margin-bottom: 10px;">
+        <h3>Escolher exercício</h3>
+        <button id="btnClosePicker" class="btn btn-sm">Fechar</button>
+      </div>
+      <input id="pickerSearch" placeholder="Buscar por nome ou músculo" style="margin-bottom: 10px;" />
+      <div id="pickerList" style="max-height: 52vh; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Editor de ficha -->
+  <div id="routineModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="space-between" style="margin-bottom: 10px;">
+        <h3 id="routineModalTitle">Editar ficha</h3>
+        <button id="btnCloseRoutineModal" class="btn btn-sm">Fechar</button>
+      </div>
+      <form id="routineForm">
+        <input type="hidden" id="routineEditId" />
+        <label for="routineEditTitle">Nome</label>
+        <input id="routineEditTitle" required placeholder="Ex: Treino A" />
+        <label for="routineEditFolder">Grupo</label>
+        <input id="routineEditFolder" placeholder="Ex: Push, Pull, Legs" />
+        <label for="routineEditNotes">Notas</label>
+        <textarea id="routineEditNotes"></textarea>
+        <div class="space-between" style="margin-top: 16px;">
+          <h3>Exercícios</h3>
+          <button type="button" id="btnRoutineAddEx" class="btn btn-sm">Adicionar</button>
+        </div>
+        <div id="routineExercisesEditor" style="margin-top: 8px;"></div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 16px;">Salvar ficha</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Peso e medidas -->
+  <div id="measurementModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="space-between" style="margin-bottom: 10px;">
+        <h3>Registrar peso e medidas</h3>
+        <button id="btnCloseMeasModal" class="btn btn-sm">Fechar</button>
+      </div>
+      <form id="measurementForm">
+        <label for="measWeight">Peso (kg)</label>
+        <input id="measWeight" type="number" step="0.1" placeholder="Ex: 92,5" />
+        <label for="measFat">Gordura corporal (%)</label>
+        <input id="measFat" type="number" step="0.1" />
+        <div class="row" style="align-items: flex-start;">
+          <div style="flex:1;"><label for="measWaist">Cintura (cm)</label><input id="measWaist" type="number" step="0.1" /></div>
+          <div style="flex:1;"><label for="measAbdomen">Abdômen (cm)</label><input id="measAbdomen" type="number" step="0.1" /></div>
+        </div>
+        <label for="measNotes">Notas</label>
+        <input id="measNotes" placeholder="Ex: em jejum" />
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 16px;">Salvar medição</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Novo exercício -->
+  <div id="customExModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="space-between" style="margin-bottom: 10px;">
+        <h3>Novo exercício</h3>
+        <button id="btnCloseCustomEx" class="btn btn-sm">Fechar</button>
+      </div>
+      <form id="customExForm">
+        <label for="custExTitle">Nome</label>
+        <input id="custExTitle" required placeholder="Ex: Elevação lateral na polia" />
+        <label for="custExMuscle">Músculo principal</label>
+        <select id="custExMuscle">
+          <option value="chest">Peito</option>
+          <option value="back">Costas</option>
+          <option value="shoulders">Ombros</option>
+          <option value="biceps">Bíceps</option>
+          <option value="triceps">Tríceps</option>
+          <option value="quadriceps">Quadríceps</option>
+          <option value="hamstrings">Posteriores</option>
+          <option value="glutes">Glúteos</option>
+          <option value="calves">Panturrilhas</option>
+          <option value="abs">Abdômen</option>
+          <option value="cardio">Cardio</option>
+        </select>
+        <label for="custExCategory">Como é registrado</label>
+        <select id="custExCategory">
+          <option value="weight_reps">Carga e repetições</option>
+          <option value="bodyweight_reps">Repetições com peso do corpo</option>
+          <option value="duration">Tempo (isometria)</option>
+          <option value="distance_duration">Distância e tempo (cardio)</option>
+        </select>
+        <label for="custExRest">Descanso padrão (segundos)</label>
+        <input id="custExRest" type="number" value="90" min="0" max="600" />
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 16px;">Salvar exercício</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Seções">
+    <button class="nav-btn active" data-tab="train">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg>
+      <span>Treinar</span>
+    </button>
+    <button class="nav-btn" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      <span>Histórico</span>
+    </button>
+    <button class="nav-btn" data-tab="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-6 4 4 8-9"/><path d="M15 7h6v6"/></svg>
+      <span>Progresso</span>
+    </button>
+    <button class="nav-btn" data-tab="data">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>Dados</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

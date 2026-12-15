@@ -1,0 +1,26 @@
+{
+  "name": "Dino Gym",
+  "short_name": "Dino Gym",
+  "description": "Tracker pessoal de treinos offline-first com fichas e análise por IA via MCP",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dadfd8",
+  "theme_color": "#dadfd8",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
